@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+
+  <title>Neon Tetris Mobile</title>
+
+  <style>
+
+    html,body{
+        margin:0;
+        padding:0;
+        width:100%;
+        height:100%;
+        overflow:hidden;
+        overscroll-behavior:none;
+        touch-action:none;
+        background:
+        radial-gradient(circle at top,
+        #181818,
+        #090909,
+        black);
+        color:white;
+        font-family:Arial, sans-serif;
+    }
+
+    *{
+        box-sizing:border-box;
+        -webkit-tap-highlight-color:transparent;
+    }
+
+    .container{
+
+    width:100%;
+    height:100vh;
+    height:100dvh;
+
+    overflow:hidden;
+
+    display:grid;
+
+    grid-template-areas:
+
+        "top"
+        "board"
+        "controls";
+
+    grid-template-rows:
+
+        auto
+        minmax(0,1fr)
+        auto;
+
+    justify-items:center;
+    align-items:center;
+
+    gap:10px;
+
+    padding:
+        max(8px,env(safe-area-inset-top))
+        max(8px,env(safe-area-inset-right))
+        max(8px,env(safe-area-inset-bottom))
+        max(8px,env(safe-area-inset-left));
+
+}
+
+    .topPanel{
+
+    grid-area:top;
+
+    width:min(95vw,450px);
+
+}
+#boardWrapper{
+
+    grid-area:board;
+
+    width:100%;
+    height:100%;
+
+    min-width:0;
+    min-height:0;
+
+    display:flex;
+
+    align-items:center;
+    justify-content:center;
+
+    overflow:hidden;
+
+}
+
+#game{
+
+    display:block;
+
+    max-width:100%;
+    max-height:100%;
+
+}
+
+    .stats{
+
+    display:grid;
+
+    grid-template-columns:
+
+        repeat(
+            auto-fit,
+            minmax(140px,1fr)
+        );
+
+    gap:10px;
+
+}
+
+    .stats div{
+        padding:10px;
+        border-radius:12px;
+        border:1px solid cyan;
+        box-shadow:
+        0 0 10px cyan;
+        background:#111;
+    }
+
+    #bestText{
+        text-align:center;
+        margin-bottom:10px;
+        font-size:18px;
+    }
+
+    .piecePanels{
+
+    display:grid;
+
+    grid-template-columns: 1fr 1fr;
+
+    gap:15px;
+
+}
+
+    .pieceBox h3{
+        margin:4px 0;
+        font-size:13px;
+    }
+
+    .pieceBox canvas{
+        max-width:100%;
+        height:auto;
+    }
+
+    .pieceBox{
+
+    display:grid;
+
+    place-items:center;
+
+    border-radius:15px;
+
+    background:#111;
+
+    border:1px solid magenta;
+
+    box-shadow:
+
+        0 0 10px magenta;
+
+}
+
+    #game{
+        border:2px solid cyan;
+        box-shadow:
+        0 0 15px cyan,
+        0 0 40px cyan;
+    }
+
+    .controls{
+
+    grid-area:controls;
+
+    display:grid;
+
+    gap:15px;
+
+    justify-items:center;
+
+}
+
+    .dpad{
+
+    display:grid;
+
+    grid-template-columns:
+
+        repeat(3,1fr);
+
+    grid-template-rows:
+
+        repeat(3,auto);
+
+    gap:10px;
+
+    justify-items:center;
+    align-items:center;
+
+}
+
+    #rotateBtn{ grid-column:2; grid-row:1; }
+    #leftBtn{ grid-column:1; grid-row:2; }
+    #downBtn{ grid-column:2; grid-row:2; }
+    #rightBtn{ grid-column:3; grid-row:2; }
+    #hardDropBtn{ grid-column:2; grid-row:3; }
+    #holdBtn{ grid-column:3; grid-row:3; }
+
+    .cornerBtn{
+        position:fixed;
+        top:calc(env(safe-area-inset-top,0px) + 10px);
+        right:calc(env(safe-area-inset-right,0px) + 10px);
+        width:46px;
+        height:46px;
+        font-size:22px;
+        padding:0;
+        border-radius:50%;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        z-index:50;
+    }
+
+    .menuPanel{
+        position:fixed;
+        top:calc(env(safe-area-inset-top,0px) + 62px);
+        right:calc(env(safe-area-inset-right,0px) + 10px);
+        display:flex;
+        flex-direction:column;
+        gap:8px;
+        min-width:170px;
+        padding:10px;
+        background:#111;
+        border:1px solid cyan;
+        border-radius:14px;
+        box-shadow:
+            0 0 15px cyan,
+            0 0 30px cyan;
+        transform-origin:top right;
+        transform:scale(.85);
+        opacity:0;
+        pointer-events:none;
+        transition:.15s ease;
+        z-index:60;
+    }
+
+    .menuPanel.open{
+        opacity:1;
+        transform:scale(1);
+        pointer-events:auto;
+    }
+
+    .menuPanel button{
+        width:100%;
+        height:auto;
+        font-size:15px;
+        text-align:left;
+        padding:10px 14px;
+        border-radius:10px;
+    }
+
+    button{
+        width:
+
+        clamp(
+            60px,
+            18vw,
+            90px
+        );
+
+    height:
+
+        clamp(
+            50px,
+            12vw,
+            70px
+        );
+
+    font-size:
+
+        clamp(
+            18px,
+            4vw,
+            26px
+        );
+        border:none;
+        border-radius:15px;
+        background:#101010;
+        color:white;
+        border:1px solid cyan;
+        box-shadow:
+        0 0 10px cyan,
+        0 0 25px cyan;
+        transition:.15s;
+        user-select:none;
+        touch-action:manipulation;
+    }
+
+    button:active{
+        transform:scale(.95);
+        box-shadow:
+        0 0 25px cyan,
+        0 0 50px cyan;
+    }
+
+    .message{
+        position:absolute;
+        top:15px;
+        left:50%;
+        transform:translateX(-50%);
+    }
+    @media (orientation:landscape){
+
+.container{
+
+    grid-template-areas:
+
+        "top board controls";
+
+    grid-template-columns:
+
+        250px
+        minmax(0,1fr)
+        250px;
+
+    grid-template-rows:
+
+        minmax(0,1fr);
+
+    align-items:center;
+
+}
+
+.topPanel{
+
+    width:230px;
+
+}
+
+.controls{
+
+    align-self:center;
+
+}
+
+}
+
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <button id="menuBtn" class="cornerBtn">⋮</button>
+
+  <div id="menuPanel" class="menuPanel">
+
+    <button id="pauseBtn">⏸ Tạm dừng</button>
+
+    <button id="restartButton">↻ Chơi lại</button>
+
+  </div>
+
+  <div class="topPanel">
+
+    <div id="bestText">
+      🏆 BEST: 0
+    </div>
+
+    <div class="stats">
+
+      <div>
+        Score:
+        <span id="score">0</span>
+      </div>
+
+      <div>
+        High:
+        <span id="highScore">0</span>
+      </div>
+
+      <div>
+        Level:
+        <span id="level">1</span>
+      </div>
+
+      <div>
+        Lines:
+        <span id="lines">0</span>
+      </div>
+
+    </div>
+
+    <div class="piecePanels">
+
+      <div class="pieceBox">
+        <h3>NEXT</h3>
+        <canvas
+                id="nextCanvas"
+                width="64"
+                height="64">
+        </canvas>
+      </div>
+
+      <div class="pieceBox">
+        <h3>HOLD</h3>
+        <canvas
+                id="holdCanvas"
+                width="64"
+                height="64">
+        </canvas>
+      </div>
+
+    </div>
+
+  </div>
+
+  <div id="boardWrapper">
+    <canvas id="game"></canvas>
+  </div>
+
+  <div class="controls">
+
+    <div class="dpad">
+
+      <button id="rotateBtn">
+        🔄
+      </button>
+
+      <button id="leftBtn">
+        ◀
+      </button>
+
+      <button id="downBtn">
+        ▼
+      </button>
+
+      <button id="rightBtn">
+        ▶
+      </button>
+
+      <button id="hardDropBtn">
+        ⬇
+      </button>
+
+      <button id="holdBtn">
+        📦
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+
+  const canvas =
+  document.getElementById("game");
+
+  const boardWrapper =
+  document.getElementById("boardWrapper");
+
+  const context =
+  canvas.getContext("2d");
+
+  const nextContext =
+  document
+  .getElementById("nextCanvas")
+  .getContext("2d");
+
+  const holdContext =
+  document
+  .getElementById("holdCanvas")
+  .getContext("2d");
+
+  let grid = 30;
+
+  function resizeGame(){
+
+  const availW =
+  boardWrapper.clientWidth;
+
+  const availH =
+  boardWrapper.clientHeight;
+
+  if(availW<=0 || availH<=0)
+  return;
+
+  let newWidth = availW;
+
+  let newHeight = newWidth * 2;
+
+  if(newHeight > availH){
+
+  newHeight = availH;
+
+  newWidth = newHeight / 2;
+
+  }
+
+  newWidth = Math.floor(newWidth);
+
+  grid =
+  Math.floor(newWidth / 10);
+
+  newWidth = grid * 10;
+
+  newHeight = grid * 20;
+
+  canvas.width = newWidth;
+
+  canvas.height = newHeight;
+
+  }
+
+  resizeGame();
+
+  const moveSound =
+  new Audio("sounds/move.wav");
+
+  const rotateSound =
+  new Audio("sounds/rotate.wav");
+
+  const dropSound =
+  new Audio("sounds/drop.wav");
+
+  const clearSound =
+  new Audio("sounds/clear.wav");
+
+  const levelSound =
+  new Audio("sounds/levelup.wav");
+
+  const gameOverSound =
+  new Audio("sounds/gameover.wav");
+
+  const bgm =
+  new Audio("sounds/music.mp3");
+
+  bgm.loop = true;
+  bgm.volume = .3;
+
+  const tetrominoSequence = [];
+
+  const playfield = [];
+
+  for(let row=-2;row<20;row++){
+
+      playfield[row]=[];
+
+      for(let col=0;col<10;col++){
+
+          playfield[row][col]=0;
+
+      }
+
+  }
+
+  const tetrominos = {
+
+  'I':[
+  [0,0,0,0],
+  [1,1,1,1],
+  [0,0,0,0],
+  [0,0,0,0]
+  ],
+
+  'J':[
+  [1,0,0],
+  [1,1,1],
+  [0,0,0]
+  ],
+
+  'L':[
+  [0,0,1],
+  [1,1,1],
+  [0,0,0]
+  ],
+
+  'O':[
+  [1,1],
+  [1,1]
+  ],
+
+  'S':[
+  [0,1,1],
+  [1,1,0],
+  [0,0,0]
+  ],
+
+  'Z':[
+  [1,1,0],
+  [0,1,1],
+  [0,0,0]
+  ],
+
+  'T':[
+  [0,1,0],
+  [1,1,1],
+  [0,0,0]
+  ]
+
+  };
+
+  const colors = {
+
+  'I':'cyan',
+  'O':'yellow',
+  'T':'purple',
+  'S':'green',
+  'Z':'red',
+  'J':'blue',
+  'L':'orange'
+
+  };
+
+  let count = 0;
+
+  let score = 0;
+
+  let level = 1;
+
+  let lines = 0;
+
+  let combo = 0;
+
+  let paused = false;
+
+  let gameOver = false;
+
+  let dropInterval = 35;
+
+  let flashTimer = 0;
+
+  let message = "";
+
+  let messageTimer = 0;
+
+  let holdTetromino = null;
+
+  let holdUsed = false;
+
+  let highScore =
+  localStorage.getItem("highScore") || 0;
+
+  let nextTetromino;
+
+  let tetromino;
+
+  function updateStats(){
+
+  document.getElementById("score")
+  .textContent = score;
+
+  document.getElementById("level")
+  .textContent = level;
+
+  document.getElementById("lines")
+  .textContent = lines;
+
+  document.getElementById("highScore")
+  .textContent = highScore;
+
+  document.getElementById("bestText")
+  .innerText =
+  "🏆 BEST: " + highScore;
+
+  }
+
+  function showMessage(text){
+
+  message = text;
+  messageTimer = 120;
+
+  }
+
+  function getRandomInt(min,max){
+
+  min=Math.ceil(min);
+  max=Math.floor(max);
+
+  return Math.floor(
+  Math.random()*(max-min+1)
+  )+min;
+
+  }
+
+  function generateSequence(){
+
+  const sequence =
+  ['I','J','L','O','S','T','Z'];
+
+  while(sequence.length){
+
+  const rand =
+  getRandomInt(
+  0,
+  sequence.length-1
+  );
+
+  const name =
+  sequence.splice(rand,1)[0];
+
+  tetrominoSequence.push(name);
+
+  }
+
+  }
+
+  function getNextTetromino(){
+
+  if(
+  tetrominoSequence.length===0
+  ){
+  generateSequence();
+  }
+
+  const name =
+  tetrominoSequence.pop();
+
+  const matrix =
+  tetrominos[name];
+
+  const col =
+  playfield[0].length/2 -
+  Math.ceil(
+  matrix[0].length/2
+  );
+
+  const row =
+  name==='I'
+  ? -1
+  : -2;
+
+  return{
+  name,
+  matrix,
+  row,
+  col
+  };
+
+  }
+
+  function rotate(matrix){
+
+  const N =
+  matrix.length-1;
+
+  return matrix.map(
+  (row,i)=>
+  row.map(
+  (val,j)=>
+  matrix[N-j][i]
+  )
+  );
+
+  }
+
+  function isValidMove(
+  matrix,
+  cellRow,
+  cellCol
+  ){
+
+  for(
+  let row=0;
+  row<matrix.length;
+  row++
+  ){
+
+  for(
+  let col=0;
+  col<matrix[row].length;
+  col++
+  ){
+
+  if(
+  matrix[row][col]
+  &&(
+  cellCol+col<0
+  ||
+  cellCol+col>=
+  playfield[0].length
+  ||
+  cellRow+row>=
+  playfield.length
+  ||
+  playfield[
+  cellRow+row
+  ]?.[
+  cellCol+col
+  ]
+  )
+  ){
+
+  return false;
+
+  }
+
+  }
+
+  }
+
+  return true;
+
+  }
+
+  function drawNextPiece(){
+
+  nextContext.clearRect(
+  0,0,64,64
+  );
+
+  if(!nextTetromino)
+  return;
+
+  nextContext.fillStyle =
+  colors[nextTetromino.name];
+
+  for(
+  let row=0;
+  row<nextTetromino.matrix.length;
+  row++
+  ){
+
+  for(
+  let col=0;
+  col<
+  nextTetromino.matrix[row]
+  .length;
+  col++
+  ){
+
+  if(
+  nextTetromino.matrix[row][col]
+  ){
+
+  nextContext.fillRect(
+  col*16,
+  row*16,
+  15,
+  15
+  );
+
+  }
+
+  }
+
+  }
+
+  }
+
+  function drawHoldPiece(){
+
+  holdContext.clearRect(
+  0,0,64,64
+  );
+
+  if(!holdTetromino)
+  return;
+
+  holdContext.fillStyle =
+  colors[holdTetromino.name];
+
+  for(
+  let row=0;
+  row<holdTetromino.matrix.length;
+  row++
+  ){
+
+  for(
+  let col=0;
+  col<
+  holdTetromino.matrix[row]
+  .length;
+  col++
+  ){
+
+  if(
+  holdTetromino.matrix[row][col]
+  ){
+
+  holdContext.fillRect(
+  col*16,
+  row*16,
+  15,
+  15
+  );
+
+  }
+
+  }
+
+  }
+
+  }
+  function holdPiece(){
+
+    if(gameOver || holdUsed)
+        return;
+
+    holdUsed = true;
+
+    if(holdTetromino === null){
+
+        holdTetromino = {
+            name: tetromino.name,
+            matrix: tetrominos[tetromino.name]
+        };
+
+        tetromino = nextTetromino;
+
+        nextTetromino = getNextTetromino();
+
+    }
+    else{
+
+        let temp = holdTetromino.name;
+
+        holdTetromino = {
+            name: tetromino.name,
+            matrix: tetrominos[tetromino.name]
+        };
+
+        tetromino = {
+            name: temp,
+            matrix: tetrominos[temp],
+            row: temp === 'I' ? -1 : -2,
+            col:
+                playfield[0].length / 2 -
+                Math.ceil(
+                    tetrominos[temp][0].length / 2
+                )
+        };
+
+    }
+
+}
+
+function moveLeft(){
+
+    if(gameOver || paused)
+        return;
+
+    const col = tetromino.col - 1;
+
+    if(
+        isValidMove(
+            tetromino.matrix,
+            tetromino.row,
+            col
+        )
+    ){
+
+        tetromino.col = col;
+
+        moveSound.currentTime = 0;
+        moveSound.play();
+
+    }
+
+}
+
+function moveRight(){
+
+    if(gameOver || paused)
+        return;
+
+    const col = tetromino.col + 1;
+
+    if(
+        isValidMove(
+            tetromino.matrix,
+            tetromino.row,
+            col
+        )
+    ){
+
+        tetromino.col = col;
+
+        moveSound.currentTime = 0;
+        moveSound.play();
+
+    }
+
+}
+
+function rotatePiece(){
+
+    if(gameOver || paused)
+        return;
+
+    const matrix =
+        rotate(tetromino.matrix);
+
+    if(
+        isValidMove(
+            matrix,
+            tetromino.row,
+            tetromino.col
+        )
+    ){
+
+        tetromino.matrix = matrix;
+
+        rotateSound.currentTime = 0;
+        rotateSound.play();
+
+    }
+
+}
+
+function softDrop(){
+
+    if(gameOver || paused)
+        return;
+
+    const row =
+        tetromino.row + 1;
+
+    if(
+        !isValidMove(
+            tetromino.matrix,
+            row,
+            tetromino.col
+        )
+    ){
+
+        tetromino.row = row - 1;
+
+        placeTetromino();
+
+        return;
+
+    }
+
+    tetromino.row = row;
+
+}
+
+function hardDrop(){
+
+    if(gameOver || paused)
+        return;
+
+    while(
+        isValidMove(
+            tetromino.matrix,
+            tetromino.row + 1,
+            tetromino.col
+        )
+    ){
+
+        tetromino.row++;
+
+    }
+
+    dropSound.currentTime = 0;
+    dropSound.play();
+
+    placeTetromino();
+
+}
+
+function togglePause(){
+
+    if(gameOver)
+        return;
+
+    paused = !paused;
+
+    document
+    .getElementById("pauseBtn")
+    .innerText =
+        paused ?
+        "▶ Tiếp tục" :
+        "⏸ Tạm dừng";
+
+}
+
+function placeTetromino(){
+
+    for(
+        let row=0;
+        row<tetromino.matrix.length;
+        row++
+    ){
+
+        for(
+            let col=0;
+            col<tetromino.matrix[row].length;
+            col++
+        ){
+
+            if(
+                tetromino.matrix[row][col]
+            ){
+
+                if(
+                    tetromino.row + row < 0
+                ){
+
+                    showGameOver();
+
+                    return;
+
+                }
+
+                playfield[
+                    tetromino.row + row
+                ][
+                    tetromino.col + col
+                ] = tetromino.name;
+
+            }
+
+        }
+
+    }
+
+    let clearedLines = 0;
+
+    for(
+        let row = playfield.length - 1;
+        row >= 0;
+    ){
+
+        if(
+            playfield[row]
+            .every(cell => !!cell)
+        ){
+
+            clearedLines++;
+
+            for(
+                let r=row;
+                r>=0;
+                r--
+            ){
+
+                for(
+                    let c=0;
+                    c<playfield[r].length;
+                    c++
+                ){
+
+                    playfield[r][c] =
+                    playfield[r-1]?.[c] || 0;
+
+                }
+
+            }
+
+        }
+        else{
+
+            row--;
+
+        }
+
+    }
+
+    if(clearedLines > 0){
+
+        flashTimer = 10;
+
+        combo++;
+
+        if(combo > 1){
+
+            score += combo * 50;
+
+            showMessage(
+                "COMBO x" + combo
+            );
+
+        }
+
+        switch(clearedLines){
+
+            case 1:
+                score += 100 * level;
+                break;
+
+            case 2:
+                score += 300 * level;
+                break;
+
+            case 3:
+                score += 500 * level;
+                break;
+
+            case 4:
+                score += 800 * level;
+
+                if(navigator.vibrate)
+                    navigator.vibrate([40,80,40]);
+
+                break;
+
+        }
+
+        lines += clearedLines;
+
+        let oldLevel = level;
+
+        level =
+            Math.floor(lines / 10) + 1;
+
+        if(level > oldLevel){
+
+            showMessage(
+                "LEVEL " + level
+            );
+
+            levelSound.play();
+
+        }
+
+        dropInterval =
+            Math.max(
+                8,
+                35 - (level - 1) * 3
+            );
+
+        clearSound.play();
+
+        if(score > highScore){
+
+            highScore = score;
+
+            localStorage.setItem(
+                "highScore",
+                highScore
+            );
+
+            showMessage(
+                "NEW HIGH SCORE!"
+            );
+
+        }
+
+        updateStats();
+
+    }
+    else{
+
+        combo = 0;
+
+    }
+
+    tetromino = nextTetromino;
+
+    nextTetromino =
+        getNextTetromino();
+
+    holdUsed = false;
+
+}
+
+function showGameOver(){
+
+    gameOver = true;
+
+    gameOverSound.play();
+
+    if(navigator.vibrate)
+        navigator.vibrate([200,100,200]);
+
+}
+
+function restartGame(){
+
+    cancelAnimationFrame(rAF);
+
+    score = 0;
+    level = 1;
+    lines = 0;
+    combo = 0;
+
+    paused = false;
+    gameOver = false;
+
+    holdTetromino = null;
+    holdUsed = false;
+
+    dropInterval = 35;
+
+    for(
+        let row=-2;
+        row<20;
+        row++
+    ){
+
+        for(
+            let col=0;
+            col<10;
+            col++
+        ){
+
+            playfield[row][col] = 0;
+
+        }
+
+    }
+
+    tetrominoSequence.length = 0;
+
+    nextTetromino =
+        getNextTetromino();
+
+    tetromino =
+        getNextTetromino();
+
+    updateStats();
+
+    rAF =
+        requestAnimationFrame(loop);
+
+}
+
+let rAF;
+
+function loop(){
+
+    rAF =
+        requestAnimationFrame(loop);
+
+    if(paused)
+        return;
+
+    if(++count > dropInterval){
+
+        tetromino.row++;
+
+        count = 0;
+
+        if(
+            !isValidMove(
+                tetromino.matrix,
+                tetromino.row,
+                tetromino.col
+            )
+        ){
+
+            tetromino.row--;
+
+            placeTetromino();
+
+        }
+
+    }
+
+    render();
+
+}
+
+function render(){
+
+    context.clearRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    drawNextPiece();
+
+    drawHoldPiece();
+
+    for(
+        let row=0;
+        row<20;
+        row++
+    ){
+
+        for(
+            let col=0;
+            col<10;
+            col++
+        ){
+
+            if(playfield[row][col]){
+
+                const name =
+                    playfield[row][col];
+
+                context.fillStyle =
+                    colors[name];
+
+                context.shadowBlur = 15;
+                context.shadowColor =
+                    colors[name];
+
+                context.fillRect(
+                    col * grid,
+                    row * grid,
+                    grid - 1,
+                    grid - 1
+                );
+
+                context.shadowBlur = 0;
+
+            }
+
+        }
+
+    }
+
+    context.fillStyle =
+        colors[tetromino.name];
+
+    for(
+        let row=0;
+        row<tetromino.matrix.length;
+        row++
+    ){
+
+        for(
+            let col=0;
+            col<tetromino.matrix[row].length;
+            col++
+        ){
+
+            if(
+                tetromino.matrix[row][col]
+            ){
+
+                context.fillRect(
+                    (tetromino.col+col)*grid,
+                    (tetromino.row+row)*grid,
+                    grid-1,
+                    grid-1
+                );
+
+            }
+
+        }
+
+    }
+
+    if(messageTimer > 0){
+
+        context.fillStyle =
+            "white";
+
+        context.font =
+            "24px Arial";
+
+        context.textAlign =
+            "center";
+
+        context.fillText(
+            message,
+            canvas.width / 2,
+            30
+        );
+
+        messageTimer--;
+
+    }
+
+    if(gameOver){
+
+        context.fillStyle =
+            "rgba(0,0,0,.8)";
+
+        context.fillRect(
+            0,
+            0,
+            canvas.width,
+            canvas.height
+        );
+
+        context.fillStyle =
+            "white";
+
+        context.font =
+            "32px Arial";
+
+        context.textAlign =
+            "center";
+
+        context.fillText(
+            "GAME OVER",
+            canvas.width / 2,
+            canvas.height / 2
+        );
+
+    }
+
+}
+
+document.addEventListener(
+'keydown',
+function(e){
+
+    if(e.which===37)
+        moveLeft();
+
+    if(e.which===39)
+        moveRight();
+
+    if(e.which===38)
+        rotatePiece();
+
+    if(e.which===40)
+        softDrop();
+
+    if(e.which===32)
+        hardDrop();
+
+    if(e.which===67)
+        holdPiece();
+
+    if(e.which===80)
+        togglePause();
+
+}
+);
+
+leftBtn.onclick = moveLeft;
+rightBtn.onclick = moveRight;
+downBtn.onclick = softDrop;
+rotateBtn.onclick = rotatePiece;
+hardDropBtn.onclick = hardDrop;
+holdBtn.onclick = holdPiece;
+
+pauseBtn.onclick = function(){
+
+    togglePause();
+
+    menuPanel.classList.remove("open");
+
+};
+
+restartButton.onclick = function(){
+
+    restartGame();
+
+    menuPanel.classList.remove("open");
+
+};
+
+const menuBtn =
+    document.getElementById("menuBtn");
+
+const menuPanel =
+    document.getElementById("menuPanel");
+
+menuBtn.onclick = function(e){
+
+    e.stopPropagation();
+
+    menuPanel.classList.toggle("open");
+
+};
+
+document.addEventListener(
+"click",
+function(e){
+
+    if(
+        menuPanel.classList.contains("open")
+        &&
+        !menuPanel.contains(e.target)
+        &&
+        e.target !== menuBtn
+    ){
+
+        menuPanel.classList.remove("open");
+
+    }
+
+}
+);
+
+nextTetromino =
+    getNextTetromino();
+
+tetromino =
+    getNextTetromino();
+
+updateStats();
+
+bgm.play();
+
+rAF =
+requestAnimationFrame(loop);
+
+function handleResize(){
+
+    resizeGame();
+
+    if(tetromino)
+        render();
+
+}
+
+if(window.ResizeObserver){
+
+    const ro =
+        new ResizeObserver(handleResize);
+
+    ro.observe(boardWrapper);
+
+}
+else{
+
+    window.addEventListener(
+        "resize",
+        handleResize
+    );
+
+}
+
+window.addEventListener(
+    "orientationchange",
+    function(){
+
+        setTimeout(handleResize,150);
+
+    }
+);
+
+</script>
+
+</body>
+</html>
